@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bay Area Property Desk</title>
+<title>Property Desk</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
 /* Layout: sticky search bar on top; research checklist grouped by topic; shortlist below as a comparison grid. */
@@ -77,15 +77,15 @@ a.open:hover{text-decoration:underline}
 
 <div class="wrap">
   <header>
-    <h1>Bay Area Property Desk</h1>
-    <p class="sub">Enter an address and get one checklist for listings, county records, schools, crime, wildfire, flood and imagery. Each source opens pre-filled where the site allows it.</p>
+    <h1>Property Desk</h1>
+    <p class="sub">Enter any US address and get one checklist for listings, county records, schools, crime, wildfire, flood and imagery. Each source opens pre-filled where the site allows it.</p>
   </header>
 
   <form class="search" id="searchForm">
     <div class="f"><label for="addr">Property address</label>
-      <input id="addr" placeholder="1600 Example Ave, San Jose, CA 95112" autocomplete="street-address" required></div>
-    <div class="c"><label for="county">County</label>
-      <select id="county"></select></div>
+      <input id="addr" placeholder="123 Main St, Springfield, IL 62701" autocomplete="street-address" required></div>
+    <div class="c"><label for="county">County and state</label>
+      <input id="county" placeholder="Sangamon County, IL" required></div>
     <button class="btn go" type="submit">Research</button>
   </form>
 
@@ -111,22 +111,18 @@ a.open:hover{text-decoration:underline}
 </div>
 
 <script>
-const COUNTIES={
- 'Alameda':'https://www.acgov.org/assessor/','Contra Costa':null,'Marin':null,'Napa':null,
- 'San Francisco':'https://sfassessor.org/','San Mateo':'https://www.smcacre.org/','Santa Clara':'https://www.sccassessor.org/',
- 'Solano':null,'Sonoma':null};
 const q=encodeURIComponent;
 const g=s=>'https://www.google.com/search?q='+q(s);
 const city=a=>{const p=a.split(',').map(s=>s.trim());return p.length>1?p[1]:''};
 const SOURCES=[
  {id:'zillow',grp:'Listings',name:'Zillow',desc:'Price history, Zestimate, photos.',kind:'Opens with address',url:p=>`https://www.zillow.com/homes/${q(p.address)}_rb/`},
  {id:'redfin',grp:'Listings',name:'Redfin',desc:'Listing status, sale history, Redfin Estimate.',kind:'Opens a search',url:p=>g('site:redfin.com '+p.address)},
- {id:'mls',grp:'Listings',name:'MLSListings',desc:'Bay Area MLS. Paste the copied address into its search box.',kind:'Opens site',url:()=>'https://www.mlslistings.com/'},
- {id:'assessor',grp:'County records',name:'County assessor',desc:'Parcel, assessed value, lot size, year built.',kind:'Opens site',url:p=>COUNTIES[p.county]||g(p.county+' County assessor parcel search')},
- {id:'tax',grp:'County records',name:'Property tax',desc:'Secured tax bill, installments and exemptions.',kind:'Opens a search',url:p=>g(p.county+' County secured property tax bill lookup')},
- {id:'schools',grp:'Neighborhood',name:'US News schools',desc:'Rankings for the assigned elementary, middle and high schools.',kind:'Opens a search',url:p=>g('site:usnews.com best high schools '+(city(p.address)||p.county+' County')+' California')},
- {id:'crime',grp:'Neighborhood',name:'Crime and neighborhood watch',desc:'Recent incident maps and local watch reports.',kind:'Opens a search',url:p=>g((city(p.address)||p.county+' County')+' CA crime map neighborhood watch')},
- {id:'fire',grp:'Hazards',name:'Wildfire risk',desc:'CAL FIRE hazard severity zones. Type the address in the map search.',kind:'Opens site',url:()=>'https://egis.fire.ca.gov/FHSZ/'},
+ {id:'mls',grp:'Listings',name:'Local MLS',desc:'MLS access varies by region. This searches for the public portal covering your county.',kind:'Opens a search',url:p=>g(p.county+' MLS public listings search')},
+ {id:'assessor',grp:'County records',name:'County assessor',desc:'Parcel, assessed value, lot size, year built.',kind:'Opens site',url:p=>g(p.county+' assessor parcel search')},
+ {id:'tax',grp:'County records',name:'Property tax',desc:'Secured tax bill, installments and exemptions.',kind:'Opens a search',url:p=>g(p.county+' property tax bill lookup')},
+ {id:'schools',grp:'Neighborhood',name:'US News schools',desc:'Rankings for the assigned elementary, middle and high schools.',kind:'Opens a search',url:p=>g('site:usnews.com best high schools '+(city(p.address)||p.county))},
+ {id:'crime',grp:'Neighborhood',name:'Crime and neighborhood watch',desc:'Recent incident maps and local watch reports.',kind:'Opens a search',url:p=>g((city(p.address)||p.county)+' crime map neighborhood watch')},
+ {id:'fire',grp:'Hazards',name:'Wildfire risk',desc:'US Forest Service national wildfire risk by community. Type the address in the search box.',kind:'Opens site',url:()=>'https://wildfirerisk.org/'},
  {id:'flood',grp:'Hazards',name:'Flood risk',desc:'FEMA flood zone and map panel for this address.',kind:'Opens with address',url:p=>`https://msc.fema.gov/portal/search?AddressQuery=${q(p.address)}`},
  {id:'earth',grp:'Imagery',name:'Google Earth',desc:'Aerial view, terrain and surrounding lots.',kind:'Opens with address',url:p=>`https://earth.google.com/web/search/${q(p.address)}`},
  {id:'street',grp:'Imagery',name:'Google Street View',desc:'Open the map, then drag the yellow figure onto the street.',kind:'Opens with address',url:p=>`https://www.google.com/maps/search/?api=1&query=${q(p.address)}`}
@@ -140,7 +136,6 @@ const persist=()=>{try{localStorage.setItem('pd-list',JSON.stringify(list))}catc
 const saved=()=>cur&&list.some(x=>x.id===cur.id);
 const sync=()=>{if(saved()){list=list.map(x=>x.id===cur.id?cur:x);persist()}renderList();renderSave()};
 
-$('county').innerHTML=Object.keys(COUNTIES).map(c=>`<option${c==='Santa Clara'?' selected':''}>${c}</option>`).join('');
 
 $('searchForm').addEventListener('submit',e=>{
   e.preventDefault();
@@ -154,7 +149,7 @@ $('searchForm').addEventListener('submit',e=>{
 function renderResearch(){
   $('research').hidden=false;
   $('curAddr').textContent=cur.address;
-  $('curMeta').textContent=cur.county+' County';
+  $('curMeta').textContent=cur.county;
   const sel=(k,l)=>`<div class="f"><label for="f-${k}">${l}</label><select id="f-${k}">${LEVELS.map(v=>`<option value="${v}"${cur[k]===v?' selected':''}>${v||'Not rated'}</option>`).join('')}</select></div>`;
   const txt=(k,l,ph)=>`<div class="f"><label for="f-${k}">${l}</label><input id="f-${k}" value="${esc(cur[k])}" placeholder="${ph}"></div>`;
   $('fields').innerHTML=txt('price','List price','$1,250,000')+txt('tax','Annual property tax','$14,800')+txt('schools','School rank notes','High school #12 in CA')+
@@ -189,7 +184,7 @@ function renderList(){
     const n=Object.values(p.checks).filter(Boolean).length,pct=Math.round(n/SOURCES.length*100);
     const chips=[['crime','Crime'],['fire','Fire'],['flood','Flood']].filter(([k])=>p[k]).map(([k,l])=>`<span class="chip ${p[k]}">${l}: ${p[k]}</span>`).join('');
     return `<div class="card"><div class="t"><strong>${esc(p.address)}</strong></div>
-      <div class="note">${p.county} County${p.price?` · <span class="price">${esc(p.price)}</span>`:''}${p.tax?` · tax <span class="price">${esc(p.tax)}</span>`:''}</div>
+      <div class="note">${esc(p.county)}${p.price?` · <span class="price">${esc(p.price)}</span>`:''}${p.tax?` · tax <span class="price">${esc(p.tax)}</span>`:''}</div>
       ${chips?`<div class="chips">${chips}</div>`:''}
       ${p.notes?`<p>${esc(p.notes).slice(0,160)}</p>`:''}
       <div class="prog" aria-hidden="true"><i style="width:${pct}%"></i></div>
