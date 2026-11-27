@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bay Area Property Desk</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: sticky search bar on top; research checklist grouped by topic; shortlist below as a comparison grid. */
+:root{
+  --bg:#f3f5f7; --surface:#ffffff; --fg:#14202b; --muted:#5d6b78; --line:#d9e0e6;
+  --accent:#0b6e8a; --accent-fg:#ffffff; --accent-soft:#dff0f5;
+  --good:#1f7a4d; --warn:#a56200; --bad:#b3261e;
+  --head:'Space Grotesk',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f171e; --surface:#17222b; --fg:#e6edf2; --muted:#93a3b0; --line:#2a3945;
+  --accent:#4cb8d6; --accent-fg:#06222c; --accent-soft:#16323d;
+  --good:#5fcf94; --warn:#e8a94a; --bad:#f08178; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f171e; --surface:#17222b; --fg:#e6edf2; --muted:#93a3b0; --line:#2a3945;
+  --accent:#4cb8d6; --accent-fg:#06222c; --accent-soft:#16323d;
+  --good:#5fcf94; --warn:#e8a94a; --bad:#f08178; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
+h1,h2,h3{font-family:var(--head);margin:0;text-wrap:balance}
+h1{font-size:1.9rem;letter-spacing:-.01em}
+h2{font-size:1.15rem}
+.sub{color:var(--muted);margin:4px 0 0;max-width:62ch}
+.search{display:flex;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.search .f{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:4px}
+.search .c{flex:0 1 180px;min-width:0;display:flex;flex-direction:column;gap:4px}
+label{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px}
+textarea{resize:vertical;min-height:84px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{background:var(--accent);color:var(--accent-fg);border:0;border-radius:6px;padding:9px 16px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.btn.small{padding:5px 10px;font-size:.85rem}
+.search .go{align-self:flex-end}
+.head-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.group{display:flex;flex-direction:column;gap:10px}
+.group h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card.done{border-color:var(--good)}
+.card .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card .t strong{font-family:var(--head)}
+.tag{font-size:.7rem;color:var(--muted);white-space:nowrap}
+.card p{margin:0;color:var(--muted);font-size:.9rem}
+.card .row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.chk{display:flex;gap:6px;align-items:center;font-size:.85rem;text-transform:none;letter-spacing:0;color:var(--fg);font-weight:500}
+.chk input{width:auto}
+a.open{color:var(--accent);font-weight:600;text-decoration:none}
+a.open:hover{text-decoration:underline}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.fields .n{grid-column:1/-1}
+.fields .f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{font-size:.75rem;border:1px solid var(--line);border-radius:99px;padding:2px 9px;color:var(--muted)}
+.chip.Low{color:var(--good);border-color:var(--good)}
+.chip.Moderate{color:var(--warn);border-color:var(--warn)}
+.chip.High{color:var(--bad);border-color:var(--bad)}
+.prog{height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--accent)}
+.empty{color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:18px}
+.note{font-size:.82rem;color:var(--muted)}
+.price{font-variant-numeric:tabular-nums;font-weight:600}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Bay Area Property Desk</h1>
+    <p class="sub">Enter an address and get one checklist for listings, county records, schools, crime, wildfire, flood and imagery. Each source opens pre-filled where the site allows it.</p>
+  </header>
+
+  <form class="search" id="searchForm">
+    <div class="f"><label for="addr">Property address</label>
+      <input id="addr" placeholder="1600 Example Ave, San Jose, CA 95112" autocomplete="street-address" required></div>
+    <div class="c"><label for="county">County</label>
+      <select id="county"></select></div>
+    <button class="btn go" type="submit">Research</button>
+  </form>
+
+  <section id="research" hidden>
+    <div class="head-row">
+      <div><h2 id="curAddr"></h2><p class="note" id="curMeta"></p></div>
+      <div class="actions">
+        <button class="btn ghost small" id="copyBtn" type="button">Copy address</button>
+        <button class="btn small" id="saveBtn" type="button">Save to shortlist</button>
+      </div>
+    </div>
+    <div class="fields" id="fields" style="margin-top:14px"></div>
+    <div id="groups" style="margin-top:22px;display:flex;flex-direction:column;gap:22px"></div>
+  </section>
+
+  <section>
+    <h2>Shortlist</h2>
+    <p class="note" style="margin:4px 0 14px">Saved in this browser only. Clearing site data removes it.</p>
+    <div class="grid2" id="list"></div>
+  </section>
+
+  <p class="note">Zillow, Redfin and MLSListings do not offer open data feeds, so this desk links to them instead of copying their data. Google Earth and Street View open in a new tab because other sites cannot be embedded here. Links labeled "search" open a web search for that source.</p>
+</div>
+
+<script>
+const COUNTIES={
+ 'Alameda':'https://www.acgov.org/assessor/','Contra Costa':null,'Marin':null,'Napa':null,
+ 'San Francisco':'https://sfassessor.org/','San Mateo':'https://www.smcacre.org/','Santa Clara':'https://www.sccassessor.org/',
+ 'Solano':null,'Sonoma':null};
+const q=encodeURIComponent;
+const g=s=>'https://www.google.com/search?q='+q(s);
+const city=a=>{const p=a.split(',').map(s=>s.trim());return p.length>1?p[1]:''};
+const SOURCES=[
+ {id:'zillow',grp:'Listings',name:'Zillow',desc:'Price history, Zestimate, photos.',kind:'Opens with address',url:p=>`https://www.zillow.com/homes/${q(p.address)}_rb/`},
+ {id:'redfin',grp:'Listings',name:'Redfin',desc:'Listing status, sale history, Redfin Estimate.',kind:'Opens a search',url:p=>g('site:redfin.com '+p.address)},
+ {id:'mls',grp:'Listings',name:'MLSListings',desc:'Bay Area MLS. Paste the copied address into its search box.',kind:'Opens site',url:()=>'https://www.mlslistings.com/'},
+ {id:'assessor',grp:'County records',name:'County assessor',desc:'Parcel, assessed value, lot size, year built.',kind:'Opens site',url:p=>COUNTIES[p.county]||g(p.county+' County assessor parcel search')},
+ {id:'tax',grp:'County records',name:'Property tax',desc:'Secured tax bill, installments and exemptions.',kind:'Opens a search',url:p=>g(p.county+' County secured property tax bill lookup')},
+ {id:'schools',grp:'Neighborhood',name:'US News schools',desc:'Rankings for the assigned elementary, middle and high schools.',kind:'Opens a search',url:p=>g('site:usnews.com best high schools '+(city(p.address)||p.county+' County')+' California')},
+ {id:'crime',grp:'Neighborhood',name:'Crime and neighborhood watch',desc:'Recent incident maps and local watch reports.',kind:'Opens a search',url:p=>g((city(p.address)||p.county+' County')+' CA crime map neighborhood watch')},
+ {id:'fire',grp:'Hazards',name:'Wildfire risk',desc:'CAL FIRE hazard severity zones. Type the address in the map search.',kind:'Opens site',url:()=>'https://egis.fire.ca.gov/FHSZ/'},
+ {id:'flood',grp:'Hazards',name:'Flood risk',desc:'FEMA flood zone and map panel for this address.',kind:'Opens with address',url:p=>`https://msc.fema.gov/portal/search?AddressQuery=${q(p.address)}`},
+ {id:'earth',grp:'Imagery',name:'Google Earth',desc:'Aerial view, terrain and surrounding lots.',kind:'Opens with address',url:p=>`https://earth.google.com/web/search/${q(p.address)}`},
+ {id:'street',grp:'Imagery',name:'Google Street View',desc:'Open the map, then drag the yellow figure onto the street.',kind:'Opens with address',url:p=>`https://www.google.com/maps/search/?api=1&query=${q(p.address)}`}
+];
+const GROUPS=['Listings','County records','Neighborhood','Hazards','Imagery'];
+const LEVELS=['','Low','Moderate','High'];
+const $=id=>document.getElementById(id);
+let list=[],cur=null;
+try{list=JSON.parse(localStorage.getItem('pd-list')||'[]')}catch(e){}
+const persist=()=>{try{localStorage.setItem('pd-list',JSON.stringify(list))}catch(e){}};
+const saved=()=>cur&&list.some(x=>x.id===cur.id);
+const sync=()=>{if(saved()){list=list.map(x=>x.id===cur.id?cur:x);persist()}renderList();renderSave()};
+
+$('county').innerHTML=Object.keys(COUNTIES).map(c=>`<option${c==='Santa Clara'?' selected':''}>${c}</option>`).join('');
+
+$('searchForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const address=$('addr').value.trim();if(!address)return;
+  const ex=list.find(x=>x.address.toLowerCase()===address.toLowerCase());
+  cur=ex||{id:'p'+Date.now(),address,county:$('county').value,price:'',tax:'',schools:'',fire:'',flood:'',crime:'',notes:'',checks:{}};
+  if(ex)$('county').value=ex.county;
+  renderResearch();
+});
+
+function renderResearch(){
+  $('research').hidden=false;
+  $('curAddr').textContent=cur.address;
+  $('curMeta').textContent=cur.county+' County';
+  const sel=(k,l)=>`<div class="f"><label for="f-${k}">${l}</label><select id="f-${k}">${LEVELS.map(v=>`<option value="${v}"${cur[k]===v?' selected':''}>${v||'Not rated'}</option>`).join('')}</select></div>`;
+  const txt=(k,l,ph)=>`<div class="f"><label for="f-${k}">${l}</label><input id="f-${k}" value="${esc(cur[k])}" placeholder="${ph}"></div>`;
+  $('fields').innerHTML=txt('price','List price','$1,250,000')+txt('tax','Annual property tax','$14,800')+txt('schools','School rank notes','High school #12 in CA')+
+    sel('crime','Crime level')+sel('fire','Wildfire risk')+sel('flood','Flood risk')+
+    `<div class="f n"><label for="f-notes">Notes</label><textarea id="f-notes" placeholder="Roof age, HOA, commute, questions for the agent">${esc(cur.notes)}</textarea></div>`;
+  ['price','tax','schools','crime','fire','flood','notes'].forEach(k=>$('f-'+k).addEventListener('input',e=>{cur[k]=e.target.value;sync()}));
+  $('groups').innerHTML=GROUPS.map(gr=>`<div class="group"><h3>${gr}</h3><div class="grid2">`+
+    SOURCES.filter(s=>s.grp===gr).map(s=>`<div class="card${cur.checks[s.id]?' done':''}">
+      <div class="t"><strong>${s.name}</strong><span class="tag">${s.kind}</span></div>
+      <p>${s.desc}</p>
+      <div class="row"><a class="open" href="${s.url(cur)}" target="_blank" rel="noopener noreferrer">Open</a>
+      <label class="chk"><input type="checkbox" data-s="${s.id}"${cur.checks[s.id]?' checked':''}>Reviewed</label></div></div>`).join('')+
+    `</div></div>`).join('');
+  $('groups').querySelectorAll('input[data-s]').forEach(c=>c.addEventListener('change',e=>{
+    cur.checks[e.target.dataset.s]=e.target.checked;
+    e.target.closest('.card').classList.toggle('done',e.target.checked);sync()}));
+  renderSave();
+  $('research').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function renderSave(){if(!cur)return;$('saveBtn').textContent=saved()?'Remove from shortlist':'Save to shortlist'}
+$('saveBtn').addEventListener('click',()=>{
+  if(saved())list=list.filter(x=>x.id!==cur.id);else list.push(cur);
+  persist();renderList();renderSave()});
+$('copyBtn').addEventListener('click',async()=>{
+  const b=$('copyBtn');
+  try{await navigator.clipboard.writeText(cur.address);b.textContent='Copied'}catch(e){b.textContent='Select and copy from the heading'}
+  setTimeout(()=>b.textContent='Copy address',1800)});
+
+function renderList(){
+  if(!list.length){$('list').innerHTML='<div class="empty">No saved properties yet. Research an address and choose Save to shortlist.</div>';return}
+  $('list').innerHTML=list.map(p=>{
+    const n=Object.values(p.checks).filter(Boolean).length,pct=Math.round(n/SOURCES.length*100);
+    const chips=[['crime','Crime'],['fire','Fire'],['flood','Flood']].filter(([k])=>p[k]).map(([k,l])=>`<span class="chip ${p[k]}">${l}: ${p[k]}</span>`).join('');
+    return `<div class="card"><div class="t"><strong>${esc(p.address)}</strong></div>
+      <div class="note">${p.county} County${p.price?` · <span class="price">${esc(p.price)}</span>`:''}${p.tax?` · tax <span class="price">${esc(p.tax)}</span>`:''}</div>
+      ${chips?`<div class="chips">${chips}</div>`:''}
+      ${p.notes?`<p>${esc(p.notes).slice(0,160)}</p>`:''}
+      <div class="prog" aria-hidden="true"><i style="width:${pct}%"></i></div>
+      <div class="row"><span class="note">${n} of ${SOURCES.length} sources reviewed</span><button class="btn ghost small" data-open="${p.id}" type="button">Open</button></div></div>`}).join('');
+  $('list').querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{
+    cur=list.find(x=>x.id===b.dataset.open);$('addr').value=cur.address;$('county').value=cur.county;renderResearch()}));
+}
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+renderList();
+</script>
+
+</body>
+</html>
