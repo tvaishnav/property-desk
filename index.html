@@ -156,9 +156,10 @@ const abbr=s=>STATES[s]||s||'';
 const cityOf=p=>p.city||p.locality||p.district||'';
 function fmtAddr(p){
   const st=abbr(p.state);
-  const line1=[p.housenumber,p.street].filter(Boolean).join(' ')||p.name||'';
+  const road=p.street||p.name||'';
+  const line1=[p.housenumber,road].filter(Boolean).join(' ');
   const tail=[st,p.postcode].filter(Boolean).join(' ');
-  return [line1,cityOf(p),tail].filter(Boolean).join(', ').replace(/,\s*,/g,', ');
+  return [line1,cityOf(p),tail].filter(Boolean).join(', ');
 }
 function fmtCounty(p){
   const st=abbr(p.state);
@@ -187,13 +188,14 @@ function acHighlight(text,term){
 function acRender(items,term){
   acItems=items;acIdx=-1;
   if(!items.length){
-    acList.innerHTML='<div class="msg">No US match. Try adding the city or ZIP.</div>';
+    acList.innerHTML='<div class="msg">No OpenStreetMap match. Finish typing the address and press Research — the county is confirmed with the US Census.</div>';
     acList.hidden=false;acInput.setAttribute('aria-expanded','true');return;
   }
   acList.innerHTML=items.map((p,i)=>{
     const c=fmtCounty(p);
+    const sub=[p._approx?'Street match':null,c].filter(Boolean).join(' · ')||'County not listed';
     return `<div class="opt" role="option" id="ac-${i}" aria-selected="false" data-i="${i}">
-      <span>${acHighlight(fmtAddr(p),term)}</span><small>${esc(c||'County not listed')}</small></div>`;
+      <span>${acHighlight(fmtAddr(p),term)}</span><small>${esc(sub)}</small></div>`;
   }).join('');
   acList.hidden=false;acInput.setAttribute('aria-expanded','true');
 }
@@ -207,42 +209,52 @@ function acPick(i){
   acInput.value=fmtAddr(p);
   const known=!!(p.county||abbr(p.state)==='DC');
   const c=known?fmtCounty(p):'';
-  $('county').value=c;countyAuto=true;
+  $('county').value=c;countyAuto=true;pendingApprox=!!p._approx;
   acHide();
   if(known){acHint.hidden=true}
   else{acHint.textContent='County not in OpenStreetMap. Confirming with the US Census…';acHint.hidden=false}
   runResearch();
 }
+async function photon(term,signal){
+  const r=await fetch('https://photon.komoot.io/api/?q='+q(term)+'&limit=20&lang=en',{signal});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  return (await r.json()).features||[];
+}
+function rankFeats(feats,term,num,types){
+  const tl=term.toLowerCase();
+  const score=p=>{
+    let s=0;
+    if(p.housenumber&&tl.includes(p.housenumber.toLowerCase()))s+=4;
+    const words=(p.street||p.name||'').toLowerCase().split(/\s+/).filter(w=>w.length>2);
+    s+=words.filter(w=>tl.includes(w)).length;
+    if(p.city&&tl.includes(p.city.toLowerCase()))s+=2;
+    if(p.postcode&&tl.includes(p.postcode))s+=4;
+    return s;
+  };
+  const seen=new Set(),out=[];
+  feats.filter(f=>f.properties&&f.properties.countrycode==='US'&&types.includes(f.properties.type))
+    .sort((a,b)=>score(b.properties)-score(a.properties))
+    .forEach(f=>{
+      const p=f.properties;
+      // OSM often has the street but not the house: keep the number the user typed.
+      const rec=(!p.housenumber&&num&&p.type==='street')?Object.assign({},p,{housenumber:num,_approx:true}):p;
+      const a=fmtAddr(rec);
+      if(!a||seen.has(a))return;
+      seen.add(a);out.push(rec);
+    });
+  return out.slice(0,6);
+}
 async function acSearch(term){
   if(acReq)acReq.abort();
   acReq=new AbortController();
   if(acCache.has(term)){acRender(acCache.get(term),term);return}
+  const num=(term.match(/^(\d+[A-Za-z]?)\s+/)||[])[1]||'';
   try{
-    const r=await fetch('https://photon.komoot.io/api/?q='+q(term)+'&limit=20&lang=en',{signal:acReq.signal});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const d=await r.json();
-    const seen=new Set(),out=[];
-    const tl=term.toLowerCase();
-    const score=p=>{
-      let s=0;
-      if(p.housenumber&&tl.includes(p.housenumber.toLowerCase()))s+=4;
-      const words=(p.street||'').toLowerCase().split(/\s+/).filter(w=>w.length>2);
-      s+=words.filter(w=>tl.includes(w)).length;
-      if(p.city&&tl.includes(p.city.toLowerCase()))s+=2;
-      if(p.postcode&&tl.includes(p.postcode))s+=4;
-      return s;
-    };
-    const feats=(d.features||[]).filter(f=>{
-      const p=f.properties||{};
-      return p.countrycode==='US'&&['house','street','locality','city'].includes(p.type)&&fmtAddr(p);
-    });
-    feats.sort((a,b)=>score(b.properties)-score(a.properties));
-    for(const f of feats){
-      const p=f.properties||{};
-      const a=fmtAddr(p);
-      if(!a||seen.has(a))continue;
-      seen.add(a);out.push(p);
-      if(out.length===6)break;
+    let out=rankFeats(await photon(term,acReq.signal),term,num,
+      num?['house','street']:['house','street','locality','city']);
+    if(!out.length&&num){
+      const rest=term.replace(/^\d+[A-Za-z]?\s+/,'');
+      if(rest.length>=3)out=rankFeats(await photon(rest,acReq.signal),rest,num,['house','street']);
     }
     acCache.set(term,out);
     acRender(out,term);
@@ -273,7 +285,7 @@ acList.addEventListener('mousedown',e=>{
 acInput.addEventListener('blur',()=>setTimeout(acHide,120));
 
 /* ---------- County confirmation: US Census geocoder over JSONP (no CORS, no proxy) ---------- */
-let censusSeq=0,verifySeq=0,countyAuto=true;
+let censusSeq=0,verifySeq=0,countyAuto=true,pendingApprox=false;
 function censusLookup(address){
   return new Promise(resolve=>{
     const cb='__pdCensus'+(++censusSeq);
@@ -294,9 +306,14 @@ async function verifyAddress(address){
   const m=await censusLookup(address);
   if(seq!==verifySeq)return;
   if(!m){
-    if(cur&&cur.address===address&&!cur.county&&!$('county').value.trim()){
-      acHint.textContent='County not found automatically. Add it manually if a source needs it.';
-      acHint.hidden=false;
+    if(cur&&cur.address===address){
+      if(cur.approx){
+        acHint.textContent='House number not confirmed by the US Census. Check it before relying on the links.';
+        acHint.hidden=false;
+      }else if(!cur.county&&!$('county').value.trim()){
+        acHint.textContent='County not found automatically. Add it manually if a source needs it.';
+        acHint.hidden=false;
+      }
     }
     return;
   }
@@ -308,6 +325,7 @@ async function verifyAddress(address){
   if(cur&&cur.address===address){
     if(applied){cur.county=county;cur.census=true}
     if(m.coordinates){cur.lat=+m.coordinates.y.toFixed(6);cur.lon=+m.coordinates.x.toFixed(6)}
+    cur.approx=false;
     $('curMeta').textContent=metaOf(cur);
     sync();
   }
@@ -318,6 +336,8 @@ function runResearch(){
   const address=$('addr').value.trim();if(!address)return;
   const ex=list.find(x=>x.address.toLowerCase()===address.toLowerCase());
   cur=ex||{id:'p'+Date.now(),address,county:$('county').value,price:'',tax:'',schools:'',fire:'',flood:'',crime:'',notes:'',checks:{}};
+  if(!ex)cur.approx=!!pendingApprox;
+  pendingApprox=false;
   if(ex){$('county').value=ex.county;countyAuto=false}
   renderResearch();
   verifyAddress(address);
