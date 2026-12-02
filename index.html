@@ -4,102 +4,184 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Property Desk</title>
+<meta name="description" content="Type any US address and work one checklist across listings, county records, schools, hazards and imagery.">
+<meta name="theme-color" content="#0b6e8a">
+<link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
 /* Layout: sticky search bar on top; research checklist grouped by topic; shortlist below as a comparison grid. */
 :root{
-  --bg:#f3f5f7; --surface:#ffffff; --fg:#14202b; --muted:#5d6b78; --line:#d9e0e6;
-  --accent:#0b6e8a; --accent-fg:#ffffff; --accent-soft:#dff0f5;
-  --good:#1f7a4d; --warn:#a56200; --bad:#b3261e;
+  --bg:#eef2f6; --surface:#ffffff; --surface-2:#f6f9fb; --fg:#0e1a24; --muted:#5d6f7e; --line:#e1e8ef; --line-2:#cbd8e2;
+  --accent:#0b6e8a; --accent-2:#16a3c7; --accent-fg:#ffffff; --accent-soft:#e2f2f8;
+  --good:#127a56; --good-soft:#e4f5ed; --warn:#9a5b00; --warn-soft:#fdf1dd; --bad:#b3261e; --bad-soft:#fdecea;
+  --radius:16px;
+  --shadow-1:0 1px 2px rgba(14,26,36,.05),0 1px 3px rgba(14,26,36,.05);
+  --shadow-2:0 2px 6px rgba(14,26,36,.05),0 10px 26px rgba(14,26,36,.08);
+  --shadow-3:0 14px 34px rgba(14,26,36,.14),0 34px 64px rgba(14,26,36,.10);
   --head:'Space Grotesk',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0f171e; --surface:#17222b; --fg:#e6edf2; --muted:#93a3b0; --line:#2a3945;
-  --accent:#4cb8d6; --accent-fg:#06222c; --accent-soft:#16323d;
-  --good:#5fcf94; --warn:#e8a94a; --bad:#f08178; color-scheme:dark}}
+  --bg:#0a1117; --surface:#111c25; --surface-2:#16232d; --fg:#e7eef4; --muted:#8ea1af; --line:#1f2e3a; --line-2:#2d4150;
+  --accent:#46b8d8; --accent-2:#7ad6ef; --accent-fg:#06222c; --accent-soft:#12303c;
+  --good:#4fd39a; --good-soft:#0e2e24; --warn:#e8a94a; --warn-soft:#2e2412; --bad:#f08178; --bad-soft:#331615;
+  --shadow-1:0 1px 2px rgba(0,0,0,.35); --shadow-2:0 4px 16px rgba(0,0,0,.45); --shadow-3:0 18px 44px rgba(0,0,0,.55);
+  color-scheme:dark}}
 :root[data-theme="dark"]{
-  --bg:#0f171e; --surface:#17222b; --fg:#e6edf2; --muted:#93a3b0; --line:#2a3945;
-  --accent:#4cb8d6; --accent-fg:#06222c; --accent-soft:#16323d;
-  --good:#5fcf94; --warn:#e8a94a; --bad:#f08178; color-scheme:dark}
+  --bg:#0a1117; --surface:#111c25; --surface-2:#16232d; --fg:#e7eef4; --muted:#8ea1af; --line:#1f2e3a; --line-2:#2d4150;
+  --accent:#46b8d8; --accent-2:#7ad6ef; --accent-fg:#06222c; --accent-soft:#12303c;
+  --good:#4fd39a; --good-soft:#0e2e24; --warn:#e8a94a; --warn-soft:#2e2412; --bad:#f08178; --bad-soft:#331615;
+  --shadow-1:0 1px 2px rgba(0,0,0,.35); --shadow-2:0 4px 16px rgba(0,0,0,.45); --shadow-3:0 18px 44px rgba(0,0,0,.55);
+  color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);
-  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 64px}
-.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:28px}
-h1,h2,h3{font-family:var(--head);margin:0;text-wrap:balance}
-h1{font-size:1.9rem;letter-spacing:-.01em}
-h2{font-size:1.15rem}
-.sub{color:var(--muted);margin:4px 0 0;max-width:62ch}
-.search{display:flex;gap:10px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
-.search .f{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:4px}
-.search .c{flex:0 1 180px;min-width:0;display:flex;flex-direction:column;gap:4px}
-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+html{background:var(--bg)}
+body{min-height:100vh;background:
+  radial-gradient(1100px 380px at 50% -12%, color-mix(in srgb,var(--accent) 9%, transparent), transparent 72%) no-repeat,
+  var(--bg);
+  color:var(--fg);font:15px/1.55 var(--body);-webkit-font-smoothing:antialiased;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:30px 72px}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:26px}
+h1,h2,h3{font-family:var(--head);margin:0;text-wrap:balance;letter-spacing:-.02em}
+h1{font-size:clamp(1.5rem,3.2vw,1.95rem);line-height:1.15}
+h2{font-size:1.1rem}
+.sub{color:var(--muted);margin:5px 0 0;max-width:64ch;font-size:.95rem}
+.topbar{display:flex;align-items:flex-start;gap:14px}
+.logo{width:46px;height:46px;border-radius:14px;flex:0 0 auto;display:grid;place-items:center;color:#fff;margin-top:2px;
+  background:linear-gradient(150deg,var(--accent),var(--accent-2));
+  box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 30%, transparent),inset 0 1px 0 rgba(255,255,255,.22)}
+.logo svg{width:26px;height:26px}
+.search{position:relative;display:flex;gap:12px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);
+  border-radius:18px;padding:16px;box-shadow:var(--shadow-2)}
+.search .f{flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.search .c{flex:0 1 240px;min-width:0;display:flex;flex-direction:column;gap:6px}
+label{font-size:.7rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600}
 input,select,textarea,button{font:inherit;color:inherit}
-input,select,textarea{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px}
-textarea{resize:vertical;min-height:84px}
+input,select,textarea{width:100%;min-width:0;background:var(--surface-2);border:1.5px solid var(--line);border-radius:11px;
+  padding:11px 13px;transition:border-color .16s,box-shadow .16s,background .16s}
+input:hover,select:hover,textarea:hover{border-color:var(--line-2)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);background:var(--surface);
+  box-shadow:0 0 0 3.5px color-mix(in srgb,var(--accent) 16%, transparent)}
+textarea{resize:vertical;min-height:88px}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.btn{background:var(--accent);color:var(--accent-fg);border:0;border-radius:6px;padding:9px 16px;font-weight:600;cursor:pointer}
-.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
-.btn.small{padding:5px 10px;font-size:.85rem}
+.btn{background:linear-gradient(180deg,var(--accent),color-mix(in srgb,var(--accent) 86%, #000));color:#fff;border:0;border-radius:11px;
+  padding:11px 18px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:7px;
+  box-shadow:0 1px 2px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.16);transition:transform .12s,box-shadow .16s,filter .16s}
+.btn:hover{filter:brightness(1.07);box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 34%, transparent)}
+.btn:active{transform:translateY(1px)}
+.btn svg{width:16px;height:16px}
+.btn.ghost{background:var(--surface);color:var(--accent);border:1.5px solid color-mix(in srgb,var(--accent) 38%, var(--line));box-shadow:none}
+.btn.ghost:hover{background:var(--accent-soft);border-color:var(--accent);filter:none}
+.btn.small{padding:7px 12px;font-size:.85rem;border-radius:9px}
 .search .go{align-self:flex-end}
+.field-icon{position:relative;display:block}
+.field-icon>svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--muted);pointer-events:none}
+.field-icon>input{padding-left:38px}
 .ac-wrap{position:relative}
-.ac{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;background:var(--surface);border:1px solid var(--line);
-  border-radius:8px;box-shadow:0 12px 28px rgba(0,0,0,.16);max-height:min(320px,50vh);overflow:auto;padding:4px}
+.ac{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;box-shadow:var(--shadow-3);max-height:min(340px,52vh);overflow:auto;padding:5px;
+  animation:pop .14s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 .ac[hidden]{display:none}
-.ac .opt{display:flex;flex-direction:column;gap:1px;padding:7px 9px;border-radius:6px;cursor:pointer;font-size:.92rem;line-height:1.3}
-.ac .opt small{color:var(--muted);font-size:.78rem}
+.ac .opt{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:.92rem;line-height:1.3}
+.ac .opt small{color:var(--muted);font-size:.76rem}
 .ac .opt[aria-selected="true"],.ac .opt:hover{background:var(--accent-soft)}
-.ac .opt mark{background:transparent;color:var(--accent);font-weight:600}
-.ac .msg{padding:9px;color:var(--muted);font-size:.85rem}
+.ac .opt mark{background:transparent;color:var(--accent);font-weight:700}
+.ac .msg{padding:10px;color:var(--muted);font-size:.85rem;line-height:1.45}
 .ac .msg.err{color:var(--bad)}
 .head-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
 .actions{display:flex;gap:8px;flex-wrap:wrap}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
-.group{display:flex;flex-direction:column;gap:10px}
-.group h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
-.card.done{border-color:var(--good)}
-.card .t{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.card .t strong{font-family:var(--head)}
-.tag{font-size:.7rem;color:var(--muted);white-space:nowrap}
-.card p{margin:0;color:var(--muted);font-size:.9rem}
-.card .row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-.chk{display:flex;gap:6px;align-items:center;font-size:.85rem;text-transform:none;letter-spacing:0;color:var(--fg);font-weight:500}
-.chk input{width:auto}
-a.open{color:var(--accent);font-weight:600;text-decoration:none}
-a.open:hover{text-decoration:underline}
-.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.tile{width:32px;height:32px;border-radius:9px;flex:0 0 auto;display:grid;place-items:center;overflow:hidden}
+.tile.logo{background:transparent}
+.tile.logo img{width:30px;height:30px;object-fit:contain;display:block;border-radius:8px}
+.tile.glyph{color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 1px 2px rgba(0,0,0,.16)}
+.tile.glyph svg{width:17px;height:17px}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.group{display:flex;flex-direction:column;gap:12px}
+.group h3{font-size:.71rem;text-transform:uppercase;letter-spacing:.11em;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:10px}
+.group h3::after{content:'';flex:1;height:1px;background:var(--line)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 15px;display:flex;flex-direction:column;gap:9px;min-width:0;
+  box-shadow:var(--shadow-1);transition:transform .16s,box-shadow .16s,border-color .16s}
+.card:hover{transform:translateY(-2px);box-shadow:var(--shadow-2)}
+.card.done{border-color:color-mix(in srgb,var(--good) 40%, var(--line));box-shadow:var(--shadow-1),inset 3px 0 0 var(--good)}
+.card .t{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.card .t strong{font-family:var(--head);font-size:.97rem;letter-spacing:-.01em;min-width:0}
+.tag{font-size:.68rem;color:var(--muted);white-space:nowrap;background:var(--surface-2);border:1px solid var(--line);border-radius:99px;padding:2px 8px}
+.card p{margin:0;color:var(--muted);font-size:.88rem;line-height:1.45}
+.card .row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:auto;padding-top:2px}
+.chk{display:inline-flex;align-items:center;gap:7px;font-size:.79rem;text-transform:none;letter-spacing:0;color:var(--muted);
+  font-weight:600;background:var(--surface-2);border:1px solid var(--line);border-radius:99px;padding:5px 11px 5px 8px;cursor:pointer;
+  transition:color .16s,background .16s,border-color .16s;user-select:none}
+.chk:hover{border-color:var(--line-2);color:var(--fg)}
+.chk input{appearance:none;-webkit-appearance:none;width:16px;height:16px;margin:0;border:1.5px solid var(--line-2);
+  border-radius:5px;background:var(--surface);cursor:pointer;position:relative;flex:0 0 auto;
+  transition:background .15s,border-color .15s}
+.chk input:checked{background:var(--good);border-color:var(--good)}
+.chk input:checked::after{content:'';position:absolute;left:4.6px;top:1.4px;width:4.2px;height:8px;
+  border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.chk input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.card.done .chk{color:var(--good);background:var(--good-soft);border-color:color-mix(in srgb,var(--good) 38%, transparent)}
+a.open{display:inline-flex;align-items:center;gap:5px;color:var(--accent);font-weight:600;text-decoration:none;font-size:.88rem}
+a.open svg{width:13px;height:13px;transition:transform .16s}
+a.open:hover{text-decoration:underline;text-underline-offset:2px}
+a.open:hover svg{transform:translate(1px,-1px)}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;background:var(--surface);
+  border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow-1)}
 .fields .n{grid-column:1/-1}
-.fields .f{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fields .f{display:flex;flex-direction:column;gap:6px;min-width:0}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{font-size:.75rem;border:1px solid var(--line);border-radius:99px;padding:2px 9px;color:var(--muted)}
-.chip.Low{color:var(--good);border-color:var(--good)}
-.chip.Moderate{color:var(--warn);border-color:var(--warn)}
-.chip.High{color:var(--bad);border-color:var(--bad)}
-.prog{height:5px;background:var(--line);border-radius:3px;overflow:hidden}
-.prog i{display:block;height:100%;background:var(--accent)}
-.empty{color:var(--muted);border:1px dashed var(--line);border-radius:8px;padding:18px}
-.note{font-size:.82rem;color:var(--muted)}
+.chip{font-size:.73rem;font-weight:600;border:1px solid var(--line);border-radius:99px;padding:3px 10px;color:var(--muted);background:var(--surface-2)}
+.chip.Low{color:var(--good);border-color:color-mix(in srgb,var(--good) 38%, transparent);background:var(--good-soft)}
+.chip.Moderate{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 38%, transparent);background:var(--warn-soft)}
+.chip.High{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 38%, transparent);background:var(--bad-soft)}
+.prog{height:6px;background:var(--line);border-radius:99px;overflow:hidden}
+.prog i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .3s ease}
+.empty{display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;color:var(--muted);
+  border:1.5px dashed var(--line-2);border-radius:16px;padding:34px 18px;background:var(--surface-2);font-size:.9rem}
+.empty svg{width:30px;height:30px;opacity:.45}
+.note{font-size:.82rem;color:var(--muted);line-height:1.55}
+.note a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+.note a:hover{text-decoration-thickness:2px}
 .price{font-variant-numeric:tabular-nums;font-weight:600}
-@media (prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+.section-head{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.count{font-size:.75rem;color:var(--muted);background:var(--surface-2);border:1px solid var(--line);border-radius:99px;padding:1px 9px;font-weight:600}
+@media (prefers-reduced-motion:no-preference){.card{will-change:transform}}
+@media (prefers-reduced-motion:reduce){.ac{animation:none}}
+@media (max-width:900px){.grid2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:720px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){
+  .grid2{grid-template-columns:1fr}
+  .fields{grid-template-columns:1fr}
+  .search .c{flex:1 1 100%}
+  .search .go{width:100%;justify-content:center}
+  .head-row{align-items:stretch}
+  .card .t{flex-wrap:wrap;gap:6px}
+}
 </style>
 </head>
 <body>
 
 <div class="wrap">
-  <header>
-    <h1>Property Desk</h1>
-    <p class="sub">Start typing a US address and pick a match. The county fills in automatically, then you get one checklist for listings, county records, schools, crime, wildfire, flood and imagery.</p>
+  <header class="topbar">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.7V20a1 1 0 0 0 1 1h4v-5.5h4V21h4a1 1 0 0 0 1-1V9.7"/></svg></span>
+    <div>
+      <h1>Property Desk</h1>
+      <p class="sub">Type an address, pick a match, and work one checklist across listings, county records, schools, hazards and imagery.</p>    </div>
   </header>
 
   <form class="search" id="searchForm" autocomplete="off">
     <div class="f ac-wrap"><label for="addr">Property address</label>
-      <input id="addr" placeholder="Start typing, e.g. 123 Main St Springfield" autocomplete="off" spellcheck="false"
-        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addrList" aria-describedby="addrHint" required>
+      <span class="field-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.1 7-11a7 7 0 1 0-14 0c0 4.9 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+        <input id="addr" placeholder="Start typing, e.g. 123 Main St Springfield" autocomplete="off" spellcheck="false"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addrList" aria-describedby="addrHint" required>
+      </span>
       <div class="ac" id="addrList" role="listbox" aria-label="Address suggestions" hidden></div>
       <p class="note" id="addrHint" hidden></p></div>
     <div class="c"><label for="county">County and state</label>
       <input id="county" placeholder="Fills in automatically"></div>
-    <button class="btn go" type="submit">Research</button>
+    <button class="btn go" type="submit">Research
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </button>
   </form>
 
   <section id="research" hidden>
@@ -115,8 +197,8 @@ a.open:hover{text-decoration:underline}
   </section>
 
   <section>
-    <h2>Shortlist</h2>
-    <p class="note" style="margin:4px 0 14px">Saved in this browser only. Clearing site data removes it.</p>
+    <div class="section-head"><h2>Shortlist</h2><span class="count" id="listCount">0</span></div>
+    <p class="note" style="margin:-4px 0 14px">Saved in this browser only. Clearing site data removes it.</p>
     <div class="grid2" id="list"></div>
   </section>
 
@@ -127,18 +209,29 @@ a.open:hover{text-decoration:underline}
 const q=encodeURIComponent;
 const g=s=>'https://www.google.com/search?q='+q(s);
 const city=a=>{const p=a.split(',').map(s=>s.trim());return p.length>1?p[1]:''};
+const ARROW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>';
+const GL={
+  grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.4"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.4"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.4"/></svg>',
+  building:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v16M14 10h3a1 1 0 0 1 1 1v10"/><path d="M8.5 8h2M8.5 12h2M8.5 16h2"/></svg>',
+  receipt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-3-1.8L12 21l-3-1.8L6 21z"/><path d="M9 8h6M9 12h6"/></svg>',
+  news:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h12v14H4z"/><path d="M16 9h3a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2h-2"/><path d="M7 9h6M7 12.5h6M7 16h4"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.6c0 4.2-3 7.4-7 9.4-4-2-7-5.2-7-9.4V6z"/></svg>',
+  waves:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8c1.6 0 2.4 1.6 4 1.6S9.4 8 11 8s2.4 1.6 4 1.6S17.4 8 19 8"/><path d="M3 13c1.6 0 2.4 1.6 4 1.6S9.4 13 11 13s2.4 1.6 4 1.6S17.4 13 19 13"/><path d="M3 18c1.6 0 2.4 1.6 4 1.6S9.4 18 11 18s2.4 1.6 4 1.6S17.4 18 19 18"/></svg>'
+};
+const logo=d=>`<span class="tile logo"><img src="icons/${d}.png" alt="" width="30" height="30" loading="lazy" decoding="async"></span>`;
+const glyph=(k,c)=>`<span class="tile glyph" style="background:${c}">${GL[k]}</span>`;
 const SOURCES=[
- {id:'zillow',grp:'Listings',name:'Zillow',desc:'Price history, Zestimate, photos.',kind:'Opens with address',url:p=>`https://www.zillow.com/homes/${q(p.address)}_rb/`},
- {id:'redfin',grp:'Listings',name:'Redfin',desc:'Listing status, sale history, Redfin Estimate.',kind:'Opens a search',url:p=>g('site:redfin.com '+p.address)},
- {id:'mls',grp:'Listings',name:'Local MLS',desc:'MLS access varies by region. This searches for the public portal covering your county.',kind:'Opens a search',url:p=>g(p.county+' MLS public listings search')},
- {id:'assessor',grp:'County records',name:'County assessor',desc:'Parcel, assessed value, lot size, year built.',kind:'Opens site',url:p=>g(p.county+' assessor parcel search')},
- {id:'tax',grp:'County records',name:'Property tax',desc:'Secured tax bill, installments and exemptions.',kind:'Opens a search',url:p=>g(p.county+' property tax bill lookup')},
- {id:'schools',grp:'Neighborhood',name:'US News schools',desc:'Rankings for the assigned elementary, middle and high schools.',kind:'Opens a search',url:p=>g('site:usnews.com best high schools '+(city(p.address)||p.county))},
- {id:'crime',grp:'Neighborhood',name:'Crime and neighborhood watch',desc:'Recent incident maps and local watch reports.',kind:'Opens a search',url:p=>g((city(p.address)||p.county)+' crime map neighborhood watch')},
- {id:'fire',grp:'Hazards',name:'Wildfire risk',desc:'US Forest Service national wildfire risk by community. Type the address in the search box.',kind:'Opens site',url:()=>'https://wildfirerisk.org/'},
- {id:'flood',grp:'Hazards',name:'Flood risk',desc:'FEMA flood zone and map panel for this address.',kind:'Opens with address',url:p=>`https://msc.fema.gov/portal/search?AddressQuery=${q(p.address)}`},
- {id:'earth',grp:'Imagery',name:'Google Earth',desc:'Aerial view, terrain and surrounding lots.',kind:'Opens with address',url:p=>`https://earth.google.com/web/search/${q(p.address)}`},
- {id:'street',grp:'Imagery',name:'Google Street View',desc:'Open the map, then drag the yellow figure onto the street.',kind:'Opens with address',url:p=>`https://www.google.com/maps/search/?api=1&query=${q(p.address)}`}
+ {id:'zillow',grp:'Listings',name:'Zillow',desc:'Price history, Zestimate, photos.',kind:'Opens with address',icon:logo('zillow'),url:p=>`https://www.zillow.com/homes/${q(p.address)}_rb/`},
+ {id:'redfin',grp:'Listings',name:'Redfin',desc:'Listing status, sale history, Redfin Estimate.',kind:'Opens a search',icon:logo('redfin'),url:p=>g('site:redfin.com '+p.address)},
+ {id:'mls',grp:'Listings',name:'Local MLS',desc:'MLS access varies by region. This searches for the public portal covering your county.',kind:'Opens a search',icon:glyph('grid','#5b5bd6'),url:p=>g(p.county+' MLS public listings search')},
+ {id:'assessor',grp:'County records',name:'County assessor',desc:'Parcel, assessed value, lot size, year built.',kind:'Opens site',icon:glyph('building','#0f7a63'),url:p=>g(p.county+' assessor parcel search')},
+ {id:'tax',grp:'County records',name:'Property tax',desc:'Secured tax bill, installments and exemptions.',kind:'Opens a search',icon:glyph('receipt','#a5620a'),url:p=>g(p.county+' property tax bill lookup')},
+ {id:'schools',grp:'Neighborhood',name:'US News schools',desc:'Rankings for the assigned elementary, middle and high schools.',kind:'Opens a search',icon:glyph('news','#17395c'),url:p=>g('site:usnews.com best high schools '+(city(p.address)||p.county))},
+ {id:'crime',grp:'Neighborhood',name:'Crime and neighborhood watch',desc:'Recent incident maps and local watch reports.',kind:'Opens a search',icon:glyph('shield','#6d3bd1'),url:p=>g((city(p.address)||p.county)+' crime map neighborhood watch')},
+ {id:'fire',grp:'Hazards',name:'Wildfire risk',desc:'US Forest Service national wildfire risk by community. Type the address in the search box.',kind:'Opens site',icon:logo('wildfire'),url:()=>'https://wildfirerisk.org/'},
+ {id:'flood',grp:'Hazards',name:'Flood risk',desc:'FEMA flood zone and map panel for this address.',kind:'Opens with address',icon:glyph('waves','#1d5c9e'),url:p=>`https://msc.fema.gov/portal/search?AddressQuery=${q(p.address)}`},
+ {id:'earth',grp:'Imagery',name:'Google Earth',desc:'Aerial view, terrain and surrounding lots.',kind:'Opens with address',icon:logo('earth'),url:p=>`https://earth.google.com/web/search/${q(p.address)}`},
+ {id:'street',grp:'Imagery',name:'Google Street View',desc:'Open the map, then drag the yellow figure onto the street.',kind:'Opens with address',icon:logo('maps'),url:p=>`https://www.google.com/maps/search/?api=1&query=${q(p.address)}`}
 ];
 const GROUPS=['Listings','County records','Neighborhood','Hazards','Imagery'];
 const LEVELS=['','Low','Moderate','High'];
@@ -154,7 +247,31 @@ const sync=()=>{if(saved()){list=list.map(x=>x.id===cur.id?cur:x);persist()}rend
 const STATES={Alabama:'AL',Alaska:'AK',Arizona:'AZ',Arkansas:'AR',California:'CA',Colorado:'CO',Connecticut:'CT',Delaware:'DE','District of Columbia':'DC',Florida:'FL',Georgia:'GA',Hawaii:'HI',Idaho:'ID',Illinois:'IL',Indiana:'IN',Iowa:'IA',Kansas:'KS',Kentucky:'KY',Louisiana:'LA',Maine:'ME',Maryland:'MD',Massachusetts:'MA',Michigan:'MI',Minnesota:'MN',Mississippi:'MS',Missouri:'MO',Montana:'MT',Nebraska:'NE',Nevada:'NV','New Hampshire':'NH','New Jersey':'NJ','New Mexico':'NM','New York':'NY','North Carolina':'NC','North Dakota':'ND',Ohio:'OH',Oklahoma:'OK',Oregon:'OR',Pennsylvania:'PA','Rhode Island':'RI','South Carolina':'SC','South Dakota':'SD',Tennessee:'TN',Texas:'TX',Utah:'UT',Vermont:'VT',Virginia:'VA',Washington:'WA','West Virginia':'WV',Wisconsin:'WI',Wyoming:'WY'};
 const abbr=s=>STATES[s]||s||'';
 const cityOf=p=>p.city||p.locality||p.district||'';
+const DIRS=new Set(['N','S','E','W','NE','NW','SE','SW']);
+function niceCase(s){
+  return String(s||'').split(/\s+/).map(w=>{
+    const core=w.replace(/[.,]/g,'').toUpperCase();
+    if(DIRS.has(core))return core;
+    return w.toLowerCase().replace(/(^|[-'])([a-z])/g,(m,p,c)=>p+c.toUpperCase());
+  }).join(' ');
+}
+function censusAddr(m){
+  const parts=String(m.matchedAddress||'').split(',').map(s=>s.trim()).filter(Boolean);
+  if(parts.length>=4){
+    const zip=parts[parts.length-1],st=parts[parts.length-2],city=parts[parts.length-3];
+    const street=parts.slice(0,parts.length-3).join(', ');
+    return `${niceCase(street)}, ${niceCase(city)}, ${st.toUpperCase()} ${zip}`;
+  }
+  return niceCase(m.matchedAddress);
+}
+function censusRec(m){
+  const g=m.geographies||{};
+  const county=[(g.Counties&&g.Counties[0]&&g.Counties[0].NAME)||'',(g.States&&g.States[0]&&g.States[0].STUSAB)||''].filter(Boolean).join(', ');
+  return {_census:true,address:censusAddr(m),county,
+    lat:m.coordinates?+m.coordinates.y.toFixed(6):null,lon:m.coordinates?+m.coordinates.x.toFixed(6):null};
+}
 function fmtAddr(p){
+  if(p._census)return p.address;
   const st=abbr(p.state);
   const road=p.street||p.name||'';
   const line1=[p.housenumber,road].filter(Boolean).join(' ');
@@ -162,6 +279,7 @@ function fmtAddr(p){
   return [line1,cityOf(p),tail].filter(Boolean).join(', ');
 }
 function fmtCounty(p){
+  if(p._census)return p.county;
   const st=abbr(p.state);
   let raw=(p.county||'').trim();
   if(raw&&!/\b(County|Parish|Borough|Region|Area|City|Municipality)$/i.test(raw)){
@@ -173,7 +291,7 @@ function fmtCounty(p){
   return [raw,st].filter(Boolean).join(', ');
 }
 const acInput=$('addr'),acList=$('addrList'),acHint=$('addrHint');
-let acItems=[],acIdx=-1,acTimer=null,acReq=null,acCache=new Map();
+let acItems=[],acIdx=-1,acTimer=null,acReq=null,acCache=new Map(),searchSeq=0,censusTimer=null,censusCache=new Map();
 
 function acHide(){
   acList.hidden=true;acList.innerHTML='';acItems=[];acIdx=-1;
@@ -188,12 +306,12 @@ function acHighlight(text,term){
 function acRender(items,term){
   acItems=items;acIdx=-1;
   if(!items.length){
-    acList.innerHTML='<div class="msg">No OpenStreetMap match. Finish typing the address and press Research — the county is confirmed with the US Census.</div>';
+    acList.innerHTML=`<div class="msg">No OpenStreetMap match. Checking the US Census — if that fails too, press Research to confirm the county.</div>`;
     acList.hidden=false;acInput.setAttribute('aria-expanded','true');return;
   }
   acList.innerHTML=items.map((p,i)=>{
     const c=fmtCounty(p);
-    const sub=[p._approx?'Street match':null,c].filter(Boolean).join(' · ')||'County not listed';
+    const sub=[p._census?'US Census':null,p._approx?'Street match':null,c].filter(Boolean).join(' · ')||'County not listed';
     return `<div class="opt" role="option" id="ac-${i}" aria-selected="false" data-i="${i}">
       <span>${acHighlight(fmtAddr(p),term)}</span><small>${esc(sub)}</small></div>`;
   }).join('');
@@ -207,6 +325,13 @@ function acSelect(){
 function acPick(i){
   const p=acItems[i];if(!p)return;
   acInput.value=fmtAddr(p);
+  if(p._census){
+    $('county').value=p.county;countyAuto=true;
+    pendingCensus=p;pendingApprox=false;
+    acHide();acHint.hidden=true;
+    runResearch();
+    return;
+  }
   const known=!!(p.county||abbr(p.state)==='DC');
   const c=known?fmtCounty(p):'';
   $('county').value=c;countyAuto=true;pendingApprox=!!p._approx;
@@ -244,11 +369,39 @@ function rankFeats(feats,term,num,types){
     });
   return out.slice(0,6);
 }
+function houseOnTypedStreet(p,term,num){
+  if(!p.housenumber||p._approx)return false;
+  if(num&&String(p.housenumber).toLowerCase()!==num.toLowerCase())return false;
+  const tl=term.toLowerCase();
+  const words=(p.street||p.name||'').toLowerCase().split(/\s+/).filter(w=>w.length>2);
+  return words.some(w=>tl.includes(w));
+}
+function censusTier(term,num,items,seq){
+  if(!num||term.length<8)return;
+  if(items.some(p=>houseOnTypedStreet(p,term,num)))return; // OSM already knows this house
+  clearTimeout(censusTimer);
+  censusTimer=setTimeout(()=>censusSuggest(term,seq),600);
+}
+async function censusSuggest(term,seq){
+  let rec=censusCache.get(term);
+  if(rec===undefined){
+    const m=await censusLookup(term);
+    rec=m?censusRec(m):null;
+    censusCache.set(term,rec);
+  }
+  if(seq!==searchSeq||!rec)return;
+  if(acItems.some(p=>fmtAddr(p).toLowerCase()===rec.address.toLowerCase()))return;
+  acItems=[rec,...acItems];
+  acRender(acItems,term);
+}
 async function acSearch(term){
   if(acReq)acReq.abort();
   acReq=new AbortController();
-  if(acCache.has(term)){acRender(acCache.get(term),term);return}
+  const seq=++searchSeq;
+  clearTimeout(censusTimer);
   const num=(term.match(/^(\d+[A-Za-z]?)\s+/)||[])[1]||'';
+  const cached=acCache.get(term);
+  if(cached){acRender(cached,term);censusTier(term,num,cached,seq);return}
   try{
     let out=rankFeats(await photon(term,acReq.signal),term,num,
       num?['house','street']:['house','street','locality','city']);
@@ -256,8 +409,10 @@ async function acSearch(term){
       const rest=term.replace(/^\d+[A-Za-z]?\s+/,'');
       if(rest.length>=3)out=rankFeats(await photon(rest,acReq.signal),rest,num,['house','street']);
     }
+    if(seq!==searchSeq)return;
     acCache.set(term,out);
     acRender(out,term);
+    censusTier(term,num,out,seq);
   }catch(e){
     if(e&&e.name==='AbortError')return;
     acList.innerHTML='<div class="msg err">Address lookup is unavailable. Type the full address and county instead.</div>';
@@ -285,7 +440,7 @@ acList.addEventListener('mousedown',e=>{
 acInput.addEventListener('blur',()=>setTimeout(acHide,120));
 
 /* ---------- County confirmation: US Census geocoder over JSONP (no CORS, no proxy) ---------- */
-let censusSeq=0,verifySeq=0,countyAuto=true,pendingApprox=false;
+let censusSeq=0,verifySeq=0,countyAuto=true,pendingApprox=false,pendingCensus=null;
 function censusLookup(address){
   return new Promise(resolve=>{
     const cb='__pdCensus'+(++censusSeq);
@@ -339,8 +494,14 @@ function runResearch(){
   if(!ex)cur.approx=!!pendingApprox;
   pendingApprox=false;
   if(ex){$('county').value=ex.county;countyAuto=false}
+  if(!ex&&pendingCensus){
+    cur.county=pendingCensus.county;cur.lat=pendingCensus.lat;cur.lon=pendingCensus.lon;
+    cur.census=true;cur.approx=false;
+    $('county').value=pendingCensus.county;countyAuto=true;
+  }
+  pendingCensus=null;
   renderResearch();
-  verifyAddress(address);
+  if(!cur.census)verifyAddress(address);
 }
 $('searchForm').addEventListener('submit',e=>{
   e.preventDefault();
@@ -360,9 +521,9 @@ function renderResearch(){
   ['price','tax','schools','crime','fire','flood','notes'].forEach(k=>$('f-'+k).addEventListener('input',e=>{cur[k]=e.target.value;sync()}));
   $('groups').innerHTML=GROUPS.map(gr=>`<div class="group"><h3>${gr}</h3><div class="grid2">`+
     SOURCES.filter(s=>s.grp===gr).map(s=>`<div class="card${cur.checks[s.id]?' done':''}">
-      <div class="t"><strong>${s.name}</strong><span class="tag">${s.kind}</span></div>
+      <div class="t"><div class="who">${s.icon}<strong>${s.name}</strong></div><span class="tag">${s.kind}</span></div>
       <p>${s.desc}</p>
-      <div class="row"><a class="open" href="${s.url(cur)}" target="_blank" rel="noopener noreferrer">Open</a>
+      <div class="row"><a class="open" href="${s.url(cur)}" target="_blank" rel="noopener noreferrer">Open ${ARROW}</a>
       <label class="chk"><input type="checkbox" data-s="${s.id}"${cur.checks[s.id]?' checked':''}>Reviewed</label></div></div>`).join('')+
     `</div></div>`).join('');
   $('groups').querySelectorAll('input[data-s]').forEach(c=>c.addEventListener('change',e=>{
@@ -381,7 +542,10 @@ $('copyBtn').addEventListener('click',async()=>{
   setTimeout(()=>b.textContent='Copy address',1800)});
 
 function renderList(){
-  if(!list.length){$('list').innerHTML='<div class="empty">No saved properties yet. Research an address and choose Save to shortlist.</div>';return}
+  $('listCount').textContent=list.length;
+  if(!list.length){$('list').innerHTML=`<div class="empty">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.7V20a1 1 0 0 0 1 1h4v-5.5h4V21h4a1 1 0 0 0 1-1V9.7"/></svg>
+    <div>No saved properties yet.<br>Research an address and choose Save to shortlist.</div></div>`;return}
   $('list').innerHTML=list.map(p=>{
     const n=Object.values(p.checks).filter(Boolean).length,pct=Math.round(n/SOURCES.length*100);
     const chips=[['crime','Crime'],['fire','Fire'],['flood','Flood']].filter(([k])=>p[k]).map(([k,l])=>`<span class="chip ${p[k]}">${l}: ${p[k]}</span>`).join('');

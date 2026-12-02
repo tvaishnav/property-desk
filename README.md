@@ -10,6 +10,10 @@ OSM often has a street but not every house on it. When you type a house number a
 
 Once an address is chosen, the page confirms the county against the [US Census Bureau geocoder](https://geocoding.geo.census.gov/). That service sends no CORS headers, but it supports JSONP (`&callback=`), so a `<script>` tag loads it directly — no proxy, no server, no API key. Census wins when it has a match and is marked "US Census verified"; when it has no match for an address (common for newer private campuses) the OpenStreetMap county is kept and no verification claim is made. A county you type yourself is never overwritten. Coordinates from Census are stored with each saved property.
 
+The two lookups are combined in the dropdown: when OpenStreetMap only knows the street and not the house, the Census result is offered as a "US Census" row at the top, which restores the exact house number and the address spelling Census uses. Picking that row skips the second lookup.
+
+Brand marks for Zillow, Redfin, Google Maps, Google Earth and WildfireRisk live in `icons/` and are served locally, so the page makes no third-party requests for them. Sources without a usable public mark use inline SVG glyphs.
+
 ## Run locally
 
     python3 -m http.server 8000
