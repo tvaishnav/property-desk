@@ -1,8 +1,10 @@
 # Property Desk
 
-A static web page for real estate research anywhere in the US. Enter an address and county to get a checklist of pre-filled links for Zillow, Redfin, your local MLS, the county assessor, property tax, US News schools, crime, wildfire, flood, Google Earth and Street View. Properties can be saved to a shortlist (stored in the browser's localStorage).
+A static web page for real estate research anywhere in the US. Start typing an address and pick it from the typeahead — the county fills in automatically — then get a checklist of pre-filled links for Zillow, Redfin, your local MLS, the county assessor, property tax, US News schools, crime, wildfire, flood, Google Earth and Street View. Properties can be saved to a shortlist (stored in the browser's localStorage).
 
 No build step. Everything lives in `index.html`.
+
+Address suggestions come from [Photon](https://photon.komoot.io/) over [OpenStreetMap](https://www.openstreetmap.org/copyright) data: free, no API key, CORS-enabled, so it works from a static page. Coverage is OSM's, so an address that is missing there simply returns no matches and can still be typed by hand. County names are derived from the OSM record, with the local suffix (County, Parish, Borough) applied per state.
 
 ## Run locally
 
@@ -26,5 +28,5 @@ Cloudflare Pages and Netlify also work: point them at the repo with no build com
 ## Roadmap
 
 - Pull FEMA flood zone and USFS wildfire risk automatically.
-- Geocode addresses and pull county parcel data where counties publish it.
+- Pull county parcel data where counties publish it.
 - Optional backend plus a paid data provider (ATTOM, RentCast) for listings, tax and sale history, which covers all states.
