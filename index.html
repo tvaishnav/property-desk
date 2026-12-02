@@ -120,7 +120,7 @@ a.open:hover{text-decoration:underline}
     <div class="grid2" id="list"></div>
   </section>
 
-  <p class="note">Zillow, Redfin and MLSListings do not offer open data feeds, so this desk links to them instead of copying their data. Google Earth and Street View open in a new tab because other sites cannot be embedded here. Links labeled "search" open a web search for that source. Address suggestions come from <a href="https://photon.komoot.io/" target="_blank" rel="noopener noreferrer">Photon</a> using <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> data.</p>
+  <p class="note">Zillow, Redfin and MLSListings do not offer open data feeds, so this desk links to them instead of copying their data. Google Earth and Street View open in a new tab because other sites cannot be embedded here. Links labeled "search" open a web search for that source. Address suggestions come from <a href="https://photon.komoot.io/" target="_blank" rel="noopener noreferrer">Photon</a> using <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> data; county names are confirmed against the <a href="https://geocoding.geo.census.gov/" target="_blank" rel="noopener noreferrer">US Census Bureau geocoder</a>.</p>
 </div>
 
 <script>
@@ -205,11 +205,12 @@ function acSelect(){
 function acPick(i){
   const p=acItems[i];if(!p)return;
   acInput.value=fmtAddr(p);
-  const c=fmtCounty(p);
-  $('county').value=c;
+  const known=!!(p.county||abbr(p.state)==='DC');
+  const c=known?fmtCounty(p):'';
+  $('county').value=c;countyAuto=true;
   acHide();
-  if(c){acHint.hidden=true}
-  else{acHint.textContent='County not listed for this address. Add it manually if a source needs it.';acHint.hidden=false}
+  if(known){acHint.hidden=true}
+  else{acHint.textContent='County not in OpenStreetMap. Confirming with the US Census…';acHint.hidden=false}
   runResearch();
 }
 async function acSearch(term){
@@ -271,12 +272,55 @@ acList.addEventListener('mousedown',e=>{
 });
 acInput.addEventListener('blur',()=>setTimeout(acHide,120));
 
+/* ---------- County confirmation: US Census geocoder over JSONP (no CORS, no proxy) ---------- */
+let censusSeq=0,verifySeq=0,countyAuto=true;
+function censusLookup(address){
+  return new Promise(resolve=>{
+    const cb='__pdCensus'+(++censusSeq);
+    const s=document.createElement('script');
+    let done=false;
+    const finish=v=>{if(done)return;done=true;clearTimeout(timer);try{delete window[cb]}catch(e){window[cb]=undefined}s.remove();resolve(v)};
+    const timer=setTimeout(()=>finish(null),8000);
+    window[cb]=data=>finish((data&&data.result&&data.result.addressMatches&&data.result.addressMatches[0])||null);
+    s.onerror=()=>finish(null);
+    s.src='https://geocoding.geo.census.gov/geocoder/geographies/onelineaddress?'+new URLSearchParams({
+      address,benchmark:'Public_AR_Current',vintage:'Current_Current',format:'json',callback:cb});
+    document.head.appendChild(s);
+  });
+}
+const metaOf=c=>[c.county,c.census?'US Census verified':''].filter(Boolean).join(' · ');
+async function verifyAddress(address){
+  const seq=++verifySeq;
+  const m=await censusLookup(address);
+  if(seq!==verifySeq)return;
+  if(!m){
+    if(cur&&cur.address===address&&!cur.county&&!$('county').value.trim()){
+      acHint.textContent='County not found automatically. Add it manually if a source needs it.';
+      acHint.hidden=false;
+    }
+    return;
+  }
+  const g=m.geographies||{};
+  const county=[(g.Counties&&g.Counties[0]&&g.Counties[0].NAME)||'',(g.States&&g.States[0]&&g.States[0].STUSAB)||''].filter(Boolean).join(', ');
+  const field=$('county');
+  const applied=!!county&&(countyAuto||!field.value.trim());
+  if(applied){field.value=county;countyAuto=true;acHint.hidden=true}
+  if(cur&&cur.address===address){
+    if(applied){cur.county=county;cur.census=true}
+    if(m.coordinates){cur.lat=+m.coordinates.y.toFixed(6);cur.lon=+m.coordinates.x.toFixed(6)}
+    $('curMeta').textContent=metaOf(cur);
+    sync();
+  }
+}
+$('county').addEventListener('input',()=>{countyAuto=false});
+
 function runResearch(){
   const address=$('addr').value.trim();if(!address)return;
   const ex=list.find(x=>x.address.toLowerCase()===address.toLowerCase());
   cur=ex||{id:'p'+Date.now(),address,county:$('county').value,price:'',tax:'',schools:'',fire:'',flood:'',crime:'',notes:'',checks:{}};
-  if(ex)$('county').value=ex.county;
+  if(ex){$('county').value=ex.county;countyAuto=false}
   renderResearch();
+  verifyAddress(address);
 }
 $('searchForm').addEventListener('submit',e=>{
   e.preventDefault();
@@ -287,7 +331,7 @@ $('searchForm').addEventListener('submit',e=>{
 function renderResearch(){
   $('research').hidden=false;
   $('curAddr').textContent=cur.address;
-  $('curMeta').textContent=cur.county;
+  $('curMeta').textContent=metaOf(cur);
   const sel=(k,l)=>`<div class="f"><label for="f-${k}">${l}</label><select id="f-${k}">${LEVELS.map(v=>`<option value="${v}"${cur[k]===v?' selected':''}>${v||'Not rated'}</option>`).join('')}</select></div>`;
   const txt=(k,l,ph)=>`<div class="f"><label for="f-${k}">${l}</label><input id="f-${k}" value="${esc(cur[k])}" placeholder="${ph}"></div>`;
   $('fields').innerHTML=txt('price','List price','$1,250,000')+txt('tax','Annual property tax','$14,800')+txt('schools','School rank notes','High school #12 in CA')+
@@ -328,7 +372,7 @@ function renderList(){
       <div class="prog" aria-hidden="true"><i style="width:${pct}%"></i></div>
       <div class="row"><span class="note">${n} of ${SOURCES.length} sources reviewed</span><button class="btn ghost small" data-open="${p.id}" type="button">Open</button></div></div>`}).join('');
   $('list').querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{
-    cur=list.find(x=>x.id===b.dataset.open);$('addr').value=cur.address;$('county').value=cur.county;renderResearch()}));
+    cur=list.find(x=>x.id===b.dataset.open);$('addr').value=cur.address;$('county').value=cur.county;countyAuto=false;renderResearch()}));
 }
 function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 renderList();
