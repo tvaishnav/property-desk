@@ -1,6 +1,6 @@
 # Property Desk
 
-A static web page for real estate research anywhere in the US. Start typing an address and pick it from the typeahead — the county fills in automatically — then get a checklist of pre-filled links for Zillow, Redfin, your local MLS, the county assessor, property tax, US News schools, crime, wildfire, flood, Google Earth and Street View. Properties can be saved to a shortlist (stored in the browser's localStorage).
+A static web page for real estate research anywhere in the US. Start typing an address and pick it from the typeahead — the county fills in automatically — then get a checklist of pre-filled links for Zillow, Redfin, your local MLS, the county assessor, property tax, US News schools, crime, wildfire, flood, Google Earth and Street View. Properties can be saved to the Shortlist tab (stored in the browser's localStorage).
 
 No build step. Everything lives in `index.html`.
 
